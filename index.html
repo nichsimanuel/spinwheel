@@ -505,12 +505,76 @@ input[type="text"]:focus {
     .history-card {
         margin-top: 16px;
     }
-    .history-table {
-        font-size: 12px;
+    .history-table-wrap {
+        overflow: visible;
+        border: none;
+        border-radius: 0;
     }
-    .history-table th,
+    .history-table {
+        min-width: 0;
+        width: 100%;
+        display: block;
+        font-size: 12px;
+        background: transparent;
+    }
+    .history-table thead {
+        display: none;
+    }
+    .history-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+    .history-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0;
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #e8ebf3;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 10px rgba(30, 40, 80, .04);
+    }
     .history-table td {
-        padding: 10px;
+        display: grid;
+        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        padding: 8px 2px;
+        border-bottom: 1px solid #f0f1f6;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .history-table td:last-child {
+        border-bottom: none;
+    }
+    .history-table td::before {
+        content: attr(data-label);
+        color: #858ba0;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .history-table .history-number {
+        width: 100%;
+        text-align: left;
+    }
+    .history-table .history-empty {
+        display: block;
+        text-align: center;
+        padding: 20px 10px !important;
+        border: 1px dashed #dce1eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+    .history-table .history-empty::before {
+        content: none;
+    }
+    .history-result {
+        min-width: 0;
     }
 }
 
@@ -1288,9 +1352,11 @@ function renderHistoryTable(type) {
 
         const numberCell = document.createElement("td");
         numberCell.className = "history-number";
+        numberCell.dataset.label = "Nomor";
         numberCell.textContent = String(history.length - reverseIndex);
 
         const resultCell = document.createElement("td");
+        resultCell.dataset.label = isColor ? "Warna terpilih" : "Nama terpilih";
         const resultWrap = document.createElement("div");
         resultWrap.className = "history-result";
 
@@ -1304,11 +1370,13 @@ function renderHistoryTable(type) {
         resultCell.appendChild(resultWrap);
 
         const detailCell = document.createElement("td");
+        detailCell.dataset.label = isColor ? "Kode warna" : "Warna identitas";
         detailCell.textContent = isColor
             ? (item.hex || "-")
             : (item.hex || "-");
 
         const timeCell = document.createElement("td");
+        timeCell.dataset.label = "Waktu terpilih";
         timeCell.textContent = formatHistoryTime(item.time);
 
         row.append(numberCell, resultCell, detailCell, timeCell);
