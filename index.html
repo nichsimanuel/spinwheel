@@ -434,6 +434,86 @@ input[type="text"]:focus {
     line-height: 1.5;
 }
 
+
+/* TABEL RIWAYAT HASIL SPIN */
+.history-card {
+    margin-top: 22px;
+}
+.history-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e8ebf3;
+    border-radius: 13px;
+    -webkit-overflow-scrolling: touch;
+}
+.history-table {
+    width: 100%;
+    min-width: 460px;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 13px;
+}
+.history-table th {
+    background: #f4f2ff;
+    color: #5140d5;
+    font-weight: 700;
+    text-align: left;
+    padding: 12px 13px;
+    white-space: nowrap;
+    border-bottom: 1px solid #e8e5ff;
+}
+.history-table td {
+    padding: 11px 13px;
+    border-bottom: 1px solid #edf0f5;
+    color: #36415c;
+    vertical-align: middle;
+}
+.history-table tr:last-child td {
+    border-bottom: none;
+}
+.history-table .history-number {
+    width: 48px;
+    color: #8992a5;
+    text-align: center;
+}
+.history-result {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.history-swatch {
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
+    border: 1px solid #00000018;
+    flex: 0 0 23px;
+}
+.history-empty {
+    text-align: center;
+    color: #929bad !important;
+    padding: 22px 12px !important;
+}
+.history-count {
+    color: #858ba0;
+    font-size: 12px;
+    margin: -8px 0 13px;
+}
+@media(max-width: 760px) {
+    .history-card {
+        margin-top: 16px;
+    }
+    .history-table {
+        font-size: 12px;
+    }
+    .history-table th,
+    .history-table td {
+        padding: 10px;
+    }
+}
+
 /* POPUP HASIL */
 .popup-overlay {
     position: fixed;
@@ -681,6 +761,27 @@ input[type="text"]:focus {
         </section>
 
     </div>
+
+    <section class="card history-card">
+        <h2 class="section-title">📋 Riwayat Hasil Spin Warna</h2>
+        <p class="description">Semua warna yang pernah terpilih akan tercatat di tabel ini.</p>
+        <div class="history-count" id="colorHistoryCount">0 hasil tersimpan</div>
+        <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Warna Terpilih</th>
+                        <th>Kode Warna</th>
+                        <th>Waktu Terpilih</th>
+                    </tr>
+                </thead>
+                <tbody id="colorHistoryBody">
+                    <tr><td class="history-empty" colspan="4">Belum ada hasil spin warna.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </section>
 
 <!-- ===================== VIEW: SPIN WHEEL NAMA ===================== -->
@@ -747,6 +848,27 @@ input[type="text"]:focus {
         </section>
 
     </div>
+
+    <section class="card history-card">
+        <h2 class="section-title">📋 Riwayat Hasil Spin Nama</h2>
+        <p class="description">Semua nama yang pernah terpilih akan tercatat di tabel ini.</p>
+        <div class="history-count" id="nameHistoryCount">0 hasil tersimpan</div>
+        <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Nama Terpilih</th>
+                        <th>Warna Identitas</th>
+                        <th>Waktu Terpilih</th>
+                    </tr>
+                </thead>
+                <tbody id="nameHistoryBody">
+                    <tr><td class="history-empty" colspan="4">Belum ada hasil spin nama.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </section>
 
 </div>
@@ -783,7 +905,9 @@ const STORAGE_KEYS = {
     colors: "spinwheel_colors_data",
     names: "spinwheel_names_data",
     lastColor: "spinwheel_last_color",
-    lastName: "spinwheel_last_name"
+    lastName: "spinwheel_last_name",
+    colorHistory: "spinwheel_color_history",
+    nameHistory: "spinwheel_name_history"
 };
 
 function loadJSON(key, fallback) {
@@ -811,6 +935,8 @@ let colors = loadJSON(STORAGE_KEYS.colors, []);
 let names = loadJSON(STORAGE_KEYS.names, []);
 let lastColorResult = loadJSON(STORAGE_KEYS.lastColor, null);
 let lastNameResult = loadJSON(STORAGE_KEYS.lastName, null);
+let colorHistory = loadJSON(STORAGE_KEYS.colorHistory, []);
+let nameHistory = loadJSON(STORAGE_KEYS.nameHistory, []);
 
 let colorRotation = 0;
 let nameRotation = 0;
@@ -840,6 +966,11 @@ const popup = document.getElementById("resultPopup");
 const popupTitle = document.getElementById("popupTitle");
 const popupSubtitle = document.getElementById("popupSubtitle");
 const popupColor = document.getElementById("popupColor");
+
+const colorHistoryBody = document.getElementById("colorHistoryBody");
+const nameHistoryBody = document.getElementById("nameHistoryBody");
+const colorHistoryCount = document.getElementById("colorHistoryCount");
+const nameHistoryCount = document.getElementById("nameHistoryCount");
 
 // Warna
 const colorCanvas = document.getElementById("wheel");
@@ -1113,6 +1244,94 @@ function drawWheel(ctx, canvas, items, rotation, emptyTitle) {
     ctx.fill();
 
     ctx.restore();
+}
+
+
+// =====================================
+// RENDER TABEL RIWAYAT HASIL SPIN
+// =====================================
+
+function formatHistoryTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
+    return date.toLocaleString("id-ID", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+}
+
+function renderHistoryTable(type) {
+    const isColor = type === "color";
+    const history = isColor ? colorHistory : nameHistory;
+    const body = isColor ? colorHistoryBody : nameHistoryBody;
+    const count = isColor ? colorHistoryCount : nameHistoryCount;
+
+    count.textContent = `${history.length} hasil tersimpan`;
+    body.innerHTML = "";
+
+    if (history.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "history-empty";
+        cell.colSpan = 4;
+        cell.textContent = isColor
+            ? "Belum ada hasil spin warna."
+            : "Belum ada hasil spin nama.";
+        row.appendChild(cell);
+        body.appendChild(row);
+        return;
+    }
+
+    // Hasil terbaru ditampilkan paling atas.
+    [...history].reverse().forEach((item, reverseIndex) => {
+        const row = document.createElement("tr");
+
+        const numberCell = document.createElement("td");
+        numberCell.className = "history-number";
+        numberCell.textContent = String(history.length - reverseIndex);
+
+        const resultCell = document.createElement("td");
+        const resultWrap = document.createElement("div");
+        resultWrap.className = "history-result";
+
+        const swatch = document.createElement("span");
+        swatch.className = "history-swatch";
+        swatch.style.background = item.hex || "#6757E8";
+
+        const resultName = document.createElement("span");
+        resultName.textContent = item.name || "-";
+        resultWrap.append(swatch, resultName);
+        resultCell.appendChild(resultWrap);
+
+        const detailCell = document.createElement("td");
+        detailCell.textContent = isColor
+            ? (item.hex || "-")
+            : (item.hex || "-");
+
+        const timeCell = document.createElement("td");
+        timeCell.textContent = formatHistoryTime(item.time);
+
+        row.append(numberCell, resultCell, detailCell, timeCell);
+        body.appendChild(row);
+    });
+}
+
+function addHistoryResult(type, selected) {
+    const entry = {
+        name: selected.name,
+        hex: selected.hex,
+        time: new Date().toISOString()
+    };
+
+    if (type === "color") {
+        colorHistory.push(entry);
+        saveJSON(STORAGE_KEYS.colorHistory, colorHistory);
+    } else {
+        nameHistory.push(entry);
+        saveJSON(STORAGE_KEYS.nameHistory, nameHistory);
+    }
+
+    renderHistoryTable(type);
 }
 
 // =====================================
@@ -1450,6 +1669,7 @@ function spinWheel(type) {
                 nameResultSwatch.style.display = "block";
             }
 
+            addHistoryResult(type, selected);
             showPopup(type, selected);
             btn.disabled = items.length < 2;
             drawWheel(ctx, canvas, items, finalRot, emptyTitle);
@@ -1468,6 +1688,8 @@ nameSpinButton.addEventListener("click", () => spinWheel("name"));
 
 renderColorList();
 renderNameList();
+renderHistoryTable("color");
+renderHistoryTable("name");
 
 const savedTab = localStorage.getItem(STORAGE_KEYS.tab) || "color";
 switchTab(savedTab);
