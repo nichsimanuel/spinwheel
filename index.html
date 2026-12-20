@@ -448,7 +448,7 @@ input[type="text"]:focus {
 }
 .history-table {
     width: 100%;
-    min-width: 460px;
+    min-width: 500px;
     border-collapse: collapse;
     background: #fff;
     font-size: 13px;
@@ -759,7 +759,7 @@ input[type="text"]:focus {
             </button>
 
             <div class="result">
-                <div class="result-swatch" id="nameResultSwatch"></div>
+                <div class="result-swatch" id="nameResultSwatch" style="display:none;"></div>
                 <div class="result-label">
                     <small>HASIL SPIN</small>
                     <strong id="nameResultText">Silakan masukkan nama.</strong>
@@ -818,12 +818,11 @@ input[type="text"]:focus {
                     <tr>
                         <th>No.</th>
                         <th>Nama Terpilih</th>
-                        <th>Warna Identitas</th>
-                        <th>Waktu Terpilih</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="nameHistoryBody">
-                    <tr><td class="history-empty" colspan="4">Belum ada hasil spin nama.</td></tr>
+                    <tr><td class="history-empty" colspan="3">Belum ada hasil spin nama.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -908,6 +907,7 @@ input[type="text"]:focus {
                         <th>Warna Terpilih</th>
                         <th>Kode Warna</th>
                         <th>Waktu Terpilih</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="colorHistoryBody">
@@ -1245,7 +1245,9 @@ function drawWheel(ctx, canvas, items, rotation, emptyTitle) {
             ctx.arc(0, 0, radius, start, end);
             ctx.closePath();
 
-            ctx.fillStyle = item.hex;
+            ctx.fillStyle = canvas.id === "nameWheel"
+                ? "#E8ECF3"
+                : item.hex;
             ctx.fill();
 
             ctx.strokeStyle = "#FFFFFF";
@@ -1256,7 +1258,9 @@ function drawWheel(ctx, canvas, items, rotation, emptyTitle) {
             ctx.rotate(start + slice / 2);
             ctx.textAlign = "right";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = getTextColor(item.hex);
+            ctx.fillStyle = canvas.id === "nameWheel"
+                ? "#202943"
+                : getTextColor(item.hex);
 
             const fontSize = Math.max(17, Math.min(30, 390 / items.length));
             ctx.font = `bold ${fontSize}px Arial`;
@@ -1314,7 +1318,7 @@ function renderHistoryTable(type) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.className = "history-empty";
-        cell.colSpan = isColor ? 5 : 4;
+        cell.colSpan = isColor ? 6 : 3;
         cell.textContent = isColor
             ? "Belum ada hasil spin warna."
             : "Belum ada hasil spin nama.";
@@ -1323,19 +1327,19 @@ function renderHistoryTable(type) {
         return;
     }
 
-    // Hasil terbaru ditampilkan paling atas.
-    [...history].reverse().forEach((item, reverseIndex) => {
+    // Riwayat ditampilkan sesuai urutan terpilih: nomor 1 selalu paling atas.
+    history.forEach((item, historyIndex) => {
         const row = document.createElement("tr");
 
         const numberCell = document.createElement("td");
         numberCell.className = "history-number";
         numberCell.dataset.label = "Nomor";
-        numberCell.textContent = String(history.length - reverseIndex);
+        numberCell.textContent = String(historyIndex + 1);
 
         if (isColor) {
             const participantCell = document.createElement("td");
             participantCell.dataset.label = "Peserta";
-            participantCell.textContent = item.participantName || names[history.length - reverseIndex - 1]?.name || "Belum dipasangkan";
+            participantCell.textContent = item.participantName || "Belum dipasangkan";
             row.appendChild(participantCell);
         }
 
@@ -1350,20 +1354,43 @@ function renderHistoryTable(type) {
 
         const resultName = document.createElement("span");
         resultName.textContent = item.name || "-";
-        resultWrap.append(swatch, resultName);
+        if (isColor) resultWrap.append(swatch, resultName);
+        else resultWrap.append(resultName);
         resultCell.appendChild(resultWrap);
 
-        const detailCell = document.createElement("td");
-        detailCell.dataset.label = isColor ? "Kode warna" : "Warna identitas";
-        detailCell.textContent = isColor
-            ? (item.hex || "-")
-            : (item.hex || "-");
+        if (isColor) {
+            const detailCell = document.createElement("td");
+            detailCell.dataset.label = "Kode warna";
+            detailCell.textContent = item.hex || "-";
 
-        const timeCell = document.createElement("td");
-        timeCell.dataset.label = "Waktu terpilih";
-        timeCell.textContent = formatHistoryTime(item.time);
+            const timeCell = document.createElement("td");
+            timeCell.dataset.label = "Waktu terpilih";
+            timeCell.textContent = formatHistoryTime(item.time);
+            row.append(numberCell, resultCell, detailCell, timeCell);
+        } else {
+            // Riwayat spin nama tidak menampilkan waktu terpilih.
+            row.append(numberCell, resultCell);
+        }
 
-        row.append(numberCell, resultCell, detailCell, timeCell);
+        const actionCell = document.createElement("td");
+        actionCell.dataset.label = "Aksi";
+        actionCell.style.textAlign = "center";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.title = "Hapus riwayat ini";
+        deleteButton.setAttribute("aria-label", `Hapus riwayat ${item.name || ""}`);
+        deleteButton.addEventListener("click", () => {
+            if (spinning) return;
+            history.splice(historyIndex, 1);
+            saveJSON(isColor ? STORAGE_KEYS.colorHistory : STORAGE_KEYS.nameHistory, history);
+            renderHistoryTable(type);
+        });
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
         body.appendChild(row);
     });
 }
@@ -1475,10 +1502,6 @@ function renderNameList() {
             const item = document.createElement("div");
             item.className = "color-item";
 
-            const swatch = document.createElement("div");
-            swatch.className = "color-swatch";
-            swatch.style.background = person.hex;
-
             const info = document.createElement("div");
             info.className = "color-info";
 
@@ -1503,15 +1526,14 @@ function renderNameList() {
                 renderNameList();
             });
 
-            item.append(swatch, info, deleteButton);
+            item.append(info, deleteButton);
             nameList.appendChild(item);
         });
     }
 
     if (lastNameResult) {
         nameResultText.textContent = lastNameResult.name;
-        nameResultSwatch.style.background = lastNameResult.hex;
-        nameResultSwatch.style.display = "block";
+        nameResultSwatch.style.display = "none";
     } else {
         nameResultText.textContent = "Silakan masukkan nama.";
         nameResultSwatch.style.display = "none";
@@ -1633,8 +1655,13 @@ function showPopup(type, item) {
     }
 
     popupColor.textContent = item.name;
-    popupColor.style.background = item.hex;
-    popupColor.style.color = getTextColor(item.hex);
+    if (type === "color") {
+        popupColor.style.background = item.hex;
+        popupColor.style.color = getTextColor(item.hex);
+    } else {
+        popupColor.style.background = "#E8ECF3";
+        popupColor.style.color = "#202943";
+    }
     popup.classList.add("show");
 }
 
@@ -1656,6 +1683,58 @@ document.addEventListener("keydown", event => {
 });
 
 // =====================================
+ // EFEK SUARA SPIN
+ // =====================================
+let soundContext = null;
+let lastTickAt = 0;
+
+function getSoundContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!soundContext) soundContext = new AudioCtx();
+    if (soundContext.state === "suspended") soundContext.resume();
+    return soundContext;
+}
+
+function playSpinTick() {
+    const ctx = getSoundContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(720, now);
+    oscillator.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.06);
+}
+
+function playWinnerSound() {
+    const ctx = getSoundContext();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((frequency, index) => {
+        const start = ctx.currentTime + index * 0.12;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.13, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.21);
+    });
+}
+
+// =====================================
 // LOGIKA SPIN WHEEL (WARNA & NAMA)
 // =====================================
 
@@ -1665,6 +1744,8 @@ function spinWheel(type) {
     if (spinning || items.length < 2) return;
 
     spinning = true;
+    getSoundContext(); // Aktifkan audio setelah interaksi tombol dari pengguna.
+    lastTickAt = 0;
     const btn = isColor ? spinButton : nameSpinButton;
     const resText = isColor ? resultText : nameResultText;
     const resSwatch = isColor ? resultSwatch : nameResultSwatch;
@@ -1694,6 +1775,13 @@ function spinWheel(type) {
         const progress = Math.min(1, (now - startTime) / duration);
         const eased = 1 - Math.pow(1 - progress, 5);
         const rot = startRotation + (endRotation - startRotation) * eased;
+
+        // Bunyi klik berulang selama roda berputar, lalu melambat mengikuti roda.
+        const tickInterval = 55 + progress * 210;
+        if (now - lastTickAt >= tickInterval) {
+            playSpinTick();
+            lastTickAt = now;
+        }
 
         if (isColor) colorRotation = rot;
         else nameRotation = rot;
@@ -1725,6 +1813,35 @@ function spinWheel(type) {
             }
 
             addHistoryResult(type, selected);
+
+            // Item yang sudah terpilih dikeluarkan dari daftar/roda agar tidak terpilih lagi.
+            const selectedPosition = items.findIndex(item =>
+                item === selected || (item.name === selected.name && item.hex === selected.hex)
+            );
+            if (selectedPosition !== -1) {
+                items.splice(selectedPosition, 1);
+                if (isColor) {
+                    saveJSON(STORAGE_KEYS.colors, colors);
+                    renderColorList();
+                } else {
+                    saveJSON(STORAGE_KEYS.names, names);
+                    renderNameList();
+
+                    // If only one participant remains, add that final name to history automatically.
+                    if (names.length === 1) {
+                        const finalName = names[0];
+                        lastNameResult = finalName;
+                        saveJSON(STORAGE_KEYS.lastName, finalName);
+                        addHistoryResult("name", finalName);
+                        names = [];
+                        nameRotation = 0;
+                        saveJSON(STORAGE_KEYS.names, names);
+                        renderNameList();
+                    }
+                }
+            }
+
+            playWinnerSound();
             showPopup(type, selected);
             btn.disabled = items.length < 2;
             drawWheel(ctx, canvas, items, finalRot, emptyTitle);
