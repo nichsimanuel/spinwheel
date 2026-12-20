@@ -506,62 +506,44 @@ input[type="text"]:focus {
         margin-top: 16px;
     }
     .history-table-wrap {
-        overflow: visible;
-        border: none;
-        border-radius: 0;
+        overflow: hidden;
+        border: 1px solid #e8ebf3;
+        border-radius: 10px;
     }
     .history-table {
         min-width: 0;
         width: 100%;
-        display: block;
-        font-size: 12px;
-        background: transparent;
-    }
-    .history-table thead {
-        display: none;
-    }
-    .history-table tbody {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        width: 100%;
-    }
-    .history-table tbody tr {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0;
-        width: 100%;
-        padding: 8px 12px;
-        border: 1px solid #e8ebf3;
-        border-radius: 12px;
+        display: table;
+        table-layout: fixed;
+        font-size: clamp(9px, 2.5vw, 11px);
         background: #fff;
-        box-shadow: 0 3px 10px rgba(30, 40, 80, .04);
+    }
+    .history-table thead { display: table-header-group; }
+    .history-table tbody { display: table-row-group; }
+    .history-table tbody tr { display: table-row; }
+    .history-table th {
+        padding: 7px 3px;
+        white-space: normal;
+        text-align: center;
+        font-size: clamp(8px, 2.3vw, 10px);
+        line-height: 1.2;
     }
     .history-table td {
-        display: grid;
-        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
-        align-items: center;
-        gap: 8px;
-        width: 100%;
+        display: table-cell;
+        width: auto;
         min-width: 0;
-        padding: 8px 2px;
-        border-bottom: 1px solid #f0f1f6;
+        padding: 7px 3px;
+        text-align: center;
+        font-size: inherit;
+        line-height: 1.25;
         overflow-wrap: anywhere;
         word-break: break-word;
     }
-    .history-table td:last-child {
-        border-bottom: none;
-    }
-    .history-table td::before {
-        content: attr(data-label);
-        color: #858ba0;
-        font-size: 11px;
-        font-weight: 600;
-    }
-    .history-table .history-number {
-        width: 100%;
-        text-align: left;
-    }
+    .history-table td::before { content: none; }
+    .history-table .history-number { width: 8%; text-align: center; }
+    .history-table .history-result { justify-content: center; gap: 4px; font-size: inherit; }
+    .history-table .history-swatch { width: 13px; height: 13px; flex-basis: 13px; border-radius: 4px; }
+    .history-table .history-empty { display: table-cell; text-align: center; padding: 14px 5px !important; }
     .history-table .history-empty {
         display: block;
         text-align: center;
@@ -749,107 +731,20 @@ input[type="text"]:focus {
 <!-- MENU PILIHAN MODE -->
 <nav class="side-menu" id="sideMenu" aria-label="Pilih Spin Wheel">
     <div class="menu-title">Pilih Mode</div>
-    <button class="nav-tab active" data-tab="color">🎨 Spin Wheel Warna</button>
-    <button class="nav-tab" data-tab="name">👤 Spin Wheel Nama</button>
+    <button class="nav-tab active" data-tab="name">👤 Spin Wheel Nama</button>
+    <button class="nav-tab" data-tab="color">🎨 Spin Wheel Warna</button>
 </nav>
 
 <div class="container">
 
 <header class="app-header">
-    <div class="logo" id="headerLogo">🎨</div>
-    <h1 id="headerTitle">Spin Wheel Warna</h1>
-    <p id="headerDesc">Masukkan nama warna dan putar roda untuk mendapatkan pilihan.</p>
+    <div class="logo" id="headerLogo">👤</div>
+    <h1 id="headerTitle">Spin Wheel Nama</h1>
+    <p id="headerDesc">Masukkan daftar nama dan putar roda untuk mendapatkan pilihan.</p>
 </header>
 
-<!-- ===================== VIEW: SPIN WHEEL WARNA ===================== -->
-<section class="view-section active" id="view-color">
-    <div class="layout">
-
-        <section class="card wheel-card">
-
-            <div class="wheel-wrapper">
-                <div class="pointer"></div>
-                <canvas id="wheel" width="900" height="900"></canvas>
-            </div>
-
-            <button class="spin-button" id="spinButton" disabled>
-                ⟳ PUTAR RODA
-            </button>
-
-            <div class="result">
-                <div class="result-swatch" id="resultSwatch"></div>
-                <div class="result-label">
-                    <small>HASIL SPIN</small>
-                    <strong id="resultText">Silakan masukkan warna.</strong>
-                </div>
-            </div>
-
-        </section>
-
-        <section class="card">
-
-            <h2 class="section-title">Atur Warna</h2>
-
-            <p class="description">
-                Ketik nama warna yang ingin ditambahkan.
-            </p>
-
-            <div class="add-form">
-
-                <input
-                    type="text"
-                    id="colorNameInput"
-                    placeholder="Contoh: Hitam, Merah, Biru..."
-                    maxlength="30"
-                >
-
-                <button class="add-button" id="addButton">
-                    + Tambah Warna
-                </button>
-
-            </div>
-
-            <div class="list-header">
-                <strong>Daftar Warna</strong>
-                <span class="counter" id="counter">0 warna</span>
-            </div>
-
-            <div class="color-list" id="colorList"></div>
-
-            <div class="list-footer">
-                <button class="reset-button" id="resetButton">
-                    ↻ Kosongkan Semua
-                </button>
-            </div>
-
-        </section>
-
-    </div>
-
-    <section class="card history-card">
-        <h2 class="section-title">📋 Riwayat Hasil Spin Warna</h2>
-        <p class="description">Semua warna yang pernah terpilih akan tercatat di tabel ini.</p>
-        <div class="history-count" id="colorHistoryCount">0 hasil tersimpan</div>
-        <div class="history-table-wrap">
-            <table class="history-table">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Warna Terpilih</th>
-                        <th>Kode Warna</th>
-                        <th>Waktu Terpilih</th>
-                    </tr>
-                </thead>
-                <tbody id="colorHistoryBody">
-                    <tr><td class="history-empty" colspan="4">Belum ada hasil spin warna.</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-</section>
-
 <!-- ===================== VIEW: SPIN WHEEL NAMA ===================== -->
-<section class="view-section" id="view-name">
+<section class="view-section active" id="view-name">
     <div class="layout">
 
         <section class="card wheel-card">
@@ -886,7 +781,7 @@ input[type="text"]:focus {
                 <input
                     type="text"
                     id="personNameInput"
-                    placeholder="Contoh: Budi, Ani, Siti..."
+                    placeholder=""
                     maxlength="30"
                 >
 
@@ -934,6 +829,95 @@ input[type="text"]:focus {
         </div>
     </section>
 </section>
+
+<!-- ===================== VIEW: SPIN WHEEL WARNA ===================== -->
+<section class="view-section" id="view-color">
+    <div class="layout">
+
+        <section class="card wheel-card">
+
+            <div class="wheel-wrapper">
+                <div class="pointer"></div>
+                <canvas id="wheel" width="900" height="900"></canvas>
+            </div>
+
+            <button class="spin-button" id="spinButton" disabled>
+                ⟳ PUTAR RODA
+            </button>
+
+            <div class="result">
+                <div class="result-swatch" id="resultSwatch"></div>
+                <div class="result-label">
+                    <small>HASIL SPIN</small>
+                    <strong id="resultText">Silakan masukkan warna.</strong>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h2 class="section-title">Atur Warna</h2>
+
+            <p class="description">
+                Ketik nama warna yang ingin ditambahkan.
+            </p>
+
+            <div class="add-form">
+
+                <input
+                    type="text"
+                    id="colorNameInput"
+                    placeholder=""
+                    maxlength="30"
+                >
+
+                <button class="add-button" id="addButton">
+                    + Tambah Warna
+                </button>
+
+            </div>
+
+            <div class="list-header">
+                <strong>Daftar Warna</strong>
+                <span class="counter" id="counter">0 warna</span>
+            </div>
+
+            <div class="color-list" id="colorList"></div>
+
+            <div class="list-footer">
+                <button class="reset-button" id="resetButton">
+                    ↻ Kosongkan Semua
+                </button>
+            </div>
+
+        </section>
+
+    </div>
+
+    <section class="card history-card">
+        <h2 class="section-title">📋 Riwayat Hasil Spin Warna</h2>
+        <p class="description">Setiap hasil warna otomatis dipasangkan dengan peserta sesuai urutan input nama.</p>
+        <div class="history-count" id="colorHistoryCount">0 hasil tersimpan</div>
+        <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Peserta</th>
+                        <th>Warna Terpilih</th>
+                        <th>Kode Warna</th>
+                        <th>Waktu Terpilih</th>
+                    </tr>
+                </thead>
+                <tbody id="colorHistoryBody">
+                    <tr><td class="history-empty" colspan="5">Belum ada hasil spin warna.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+
 
 </div>
 
@@ -1249,13 +1233,6 @@ function drawWheel(ctx, canvas, items, rotation, emptyTitle) {
         ctx.lineWidth = 8;
         ctx.stroke();
 
-        ctx.fillStyle = "#8791A5";
-        ctx.font = "bold 34px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(emptyTitle, 0, -5);
-
-        ctx.font = "23px Arial";
-        ctx.fillText("untuk memulai", 0, 35);
     } else {
         const slice = TAU / items.length;
 
@@ -1337,7 +1314,7 @@ function renderHistoryTable(type) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.className = "history-empty";
-        cell.colSpan = 4;
+        cell.colSpan = isColor ? 5 : 4;
         cell.textContent = isColor
             ? "Belum ada hasil spin warna."
             : "Belum ada hasil spin nama.";
@@ -1354,6 +1331,13 @@ function renderHistoryTable(type) {
         numberCell.className = "history-number";
         numberCell.dataset.label = "Nomor";
         numberCell.textContent = String(history.length - reverseIndex);
+
+        if (isColor) {
+            const participantCell = document.createElement("td");
+            participantCell.dataset.label = "Peserta";
+            participantCell.textContent = item.participantName || names[history.length - reverseIndex - 1]?.name || "Belum dipasangkan";
+            row.appendChild(participantCell);
+        }
 
         const resultCell = document.createElement("td");
         resultCell.dataset.label = isColor ? "Warna terpilih" : "Nama terpilih";
@@ -1392,6 +1376,9 @@ function addHistoryResult(type, selected) {
     };
 
     if (type === "color") {
+        // Spin warna ke-1 dipasangkan dengan nama peserta input ke-1, dan seterusnya.
+        const participantIndex = colorHistory.length;
+        entry.participantName = names[participantIndex]?.name || "Belum dipasangkan";
         colorHistory.push(entry);
         saveJSON(STORAGE_KEYS.colorHistory, colorHistory);
     } else {
@@ -1759,7 +1746,7 @@ renderNameList();
 renderHistoryTable("color");
 renderHistoryTable("name");
 
-const savedTab = localStorage.getItem(STORAGE_KEYS.tab) || "color";
+const savedTab = localStorage.getItem(STORAGE_KEYS.tab) || "name";
 switchTab(savedTab);
 
 </script>
